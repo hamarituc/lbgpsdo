@@ -123,8 +123,8 @@ class GPSDO(object):
         ( 'n2_hs',  "Feedback divider N2_HS",                  4,            11, 0, "in the range of 4 to 11"          ),
         ( 'n2_ls',  "Feedback divider N2_LS",                  2,         2**20, 2, "in the range of 2 to 1048576"     ),
         ( 'n1_hs',  "Output common divider N1_HS",             4,            11, 0, "in the range of 4 to 11"          ),
-        ( 'nc1_ls', "Output 1 divider NC1_LS",                 2,         2**20, 1, "in the range of 1 to 1048576"     ),
-        ( 'nc2_ls', "Output 2 divider NC2_LS",                 2,         2**20, 1, "in the range of 1 to 1048576"     ),
+        ( 'nc1_ls', "Output 1 divider NC1_LS",                 1,         2**20, 1, "in the range of 1 to 1048576"     ),
+        ( 'nc2_ls', "Output 2 divider NC2_LS",                 1,         2**20, 1, "in the range of 1 to 1048576"     ),
         ( 'skew',   "SKEW",                                    0,           255, 0, "in the range of 0 to 255"         ),
         ( 'bw',     "BWSEL",                                   0,            15, 0, "in the range of 0 to 15"          ),
     ]
@@ -209,12 +209,21 @@ class GPSDO(object):
             if (vmin is not None and value < vmin) or \
                (vmax is not None and value > vmax):
                 errdict[attr] = "%s must be %s." % ( name, msg )
+                continue
 
-            if even and (value % 2):
-                if even == 1 and value != 1:
+            if even == 0:
+                # All values are valid (no check).
+                pass
+            elif value % 2 == 0:
+                # Even values are always valid.
+                pass
+            elif even == 1:
+                # 1 is the only valid odd value.
+                if value != 1:
                     errdict[attr] = "%s must be 1 or even." % name
                     continue
-
+            else:
+                # Only even values are valid.
                 errdict[attr] = "%s must be even." % name
                 continue
 
