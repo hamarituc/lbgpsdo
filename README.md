@@ -297,7 +297,7 @@ nc1_ls: Output 1 divider NC1_LS must be 1 or even.
 You can save the configuration of a device by means of the `backup` command.
 
 ```
-$ ./lbgpsdo.py backup --output save.json
+$ ./lbgpsdo.py backup --output-file save.json
 ```
 
 It will produce a JSON file containing the configuration.
@@ -324,7 +324,7 @@ You can even modifiy the file yourself with a text editor.
 To restore the configuration use the `restore` command.
 
 ```
-$ ./lbgpsdo.py restore --input save.json
+$ ./lbgpsdo.py restore --input-file save.json
 ```
 
 #### Identify channels
