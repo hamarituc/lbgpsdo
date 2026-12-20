@@ -15,7 +15,8 @@ Installation
 ------------
 
 You need the python `hid` package. See <https://github.com/apmorton/pyhidapi>
-for more information.
+for more information. `lbgpsdo.py` also works with the python package `hidapi`,
+which Debian and Ubuntu ship as `python3-hid`.
 
 If the package is not provided by your linux distribution you can create an
 virtual python environment.

@@ -30,6 +30,74 @@ import time
 
 
 
+class _CythonHidapi:
+    """
+    Adapter for the other python module named `hid`.
+
+    This tool is written for PyPI's `hid`, which has the class `Device`. PyPI's
+    `hidapi`, which Debian and Ubuntu ship as `python3-hid`, has `device` with
+    another calling convention instead. On Linux it brings a separate `hidraw`
+    module, which works with the permissions set by our udev rule. Its plain
+    `hid` module uses libusb and needs access to the raw USB device.
+    """
+
+    def __init__(self, module):
+        try:
+            import hidraw
+            module = hidraw
+        except ImportError:
+            pass
+        self.module = module
+
+
+    def enumerate(self):
+        return self.module.enumerate()
+
+
+    def Device(self, path):
+        return _CythonHidapiDevice(self.module, path)
+
+
+
+class _CythonHidapiDevice:
+    """
+    An open device of that module with the methods of `hid.Device`.
+    """
+
+    def __init__(self, module, path):
+        self.device = module.device()
+        self.device.open_path(path)
+
+
+    def _check(self, result):
+        # Depending on its version the library returns -1 instead of raising.
+        if isinstance(result, int) and result < 0:
+            raise OSError(self.device.error() or "transfer failed")
+        return result
+
+
+    def read(self, size):
+        return bytes(self._check(self.device.read(size)))
+
+
+    def get_feature_report(self, report_id, size):
+        return bytes(self._check(self.device.get_feature_report(report_id, size)))
+
+
+    def send_feature_report(self, data):
+        return self._check(self.device.send_feature_report(data))
+
+
+    def close(self):
+        self.device.close()
+
+
+
+if not hasattr(hid, "Device") and hasattr(hid, "device"):
+    hid = _CythonHidapi(hid)
+
+
+
 USBIDS = \
 [
     ( 0x1dd2, 0x2210 ),
