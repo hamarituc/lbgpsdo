@@ -136,14 +136,14 @@ Configuration:
   --save             Save frequency to flash memory
   --pll              Set PLL mode
   --fll              Set FLL mode
-  --enable1          Enable output 1
-  --disable1         Disable output 1
+  --out1-enable      Enable output 1
+  --out1-disable     Disable output 1
   --pps-enable       Enable PPS signal on output 1
   --pps-disable      Disable PPS signal on output 1
   --level1-low       Output 1 drive low level
   --level1-normal    Output 1 drive normal level
-  --enable2          Enable output 2
-  --disable2         Disable output 2
+  --out2-enable      Enable output 2
+  --out2-disable     Disable output 2
   --level2-low       Output 2 drive low level
   --level2-normal    Output 2 drive normal level
 ```

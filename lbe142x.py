@@ -521,14 +521,14 @@ def parser_add_config(p):
         help = "Set FLL mode")
 
     parser_config.add_argument(
-        '--enable1',
+        '--out1-enable',
         dest = 'out1',
         action = 'store_const',
         const = True,
         help = "Enable output 1")
 
     parser_config.add_argument(
-        '--disable1',
+        '--out1-disable',
         dest = 'out1',
         action = 'store_const',
         const = False,
@@ -563,14 +563,14 @@ def parser_add_config(p):
         help = "Output 1 drive normal level")
 
     parser_config.add_argument(
-        '--enable2',
+        '--out2-enable',
         dest = 'out2',
         action = 'store_const',
         const = True,
         help = "Enable output 2")
 
     parser_config.add_argument(
-        '--disable2',
+        '--out2-disable',
         dest = 'out2',
         action = 'store_const',
         const = False,
