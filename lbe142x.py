@@ -283,7 +283,7 @@ class GPSDODevice(object):
         else:
             return
 
-        buf[5:8] = struct.pack("<I", f)[0:4]
+        buf[5:9] = struct.pack("<I", f)
 
         self.device.send_feature_report(bytes(buf))
 
@@ -412,7 +412,7 @@ class GPSDODevice(object):
             result += "       ---   "
         else:
             result += "%10d Hz" % self.f2
-        result += "  level: %s\n" % ( "LOW" if self.out1low else "NORMAL" )
+        result += "  level: %s\n" % ( "LOW" if self.out2low else "NORMAL" )
 
         result += "\n"
 
