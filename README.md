@@ -131,23 +131,26 @@ To see the available parameters use the help feature of the command.
 
 ```
 Configuration:
-  --f1 HZ            Output 1 frequency
-  --f2 HZ            Output 2 frequency
-  --save             Save frequency to flash memory
-  --pll              Set PLL mode
-  --fll              Set FLL mode
-  --out1-enable      Enable output 1
-  --out1-disable     Disable output 1
-  --pps-enable       Enable PPS signal on output 1
-  --pps-disable      Disable PPS signal on output 1
-  --nmea-enable      Enable NMEA signal on output 1
-  --nmea-disable     Disable NMEA signal on output 1
-  --level1-low       Output 1 drive low level
-  --level1-normal    Output 1 drive normal level
-  --out2-enable      Enable output 2
-  --out2-disable     Disable output 2
-  --level2-low       Output 2 drive low level
-  --level2-normal    Output 2 drive normal level
+  --f1 HZ               Output 1 frequency
+  --f2 HZ               Output 2 frequency
+  --save                Save frequency to flash memory
+  --pll                 Set PLL mode
+  --fll                 Set FLL mode
+  --out1-enable         Enable output 1
+  --out1-disable        Disable output 1
+  --pps-enable          Enable PPS signal on output 1
+  --pps-disable         Disable PPS signal on output 1
+  --nmea-enable         Enable NMEA signal on output 1
+  --nmea-disable        Disable NMEA signal on output 1
+  --level1-low          Output 1 drive low level
+  --level1-normal       Output 1 drive normal level
+  --out2-enable         Enable output 2
+  --out2-disable        Disable output 2
+  --level2-low          Output 2 drive low level
+  --level2-normal       Output 2 drive normal level
+  --dynamic-stationary  Stationary GNSS receiver model
+  --dynamic-portable    Portable GNSS receiver model
+  --dynamic-airborne    Airborne GNSS receiver model
 ```
 
 #### Identify device

@@ -189,6 +189,7 @@ class GPSDODevice(object):
         self.fll      = bool(buf[18])
         self.out1low  = bool(buf[19])
         self.out2low  = bool(buf[20])
+        self.dynamic  = buf[22]
 
 
     def enable(self, out1, out2):
@@ -374,6 +375,62 @@ class GPSDODevice(object):
         self.device.send_feature_report(bytes(buf))
 
 
+    def set_dynamic(self, dynamic):
+        """
+        Set receiver dynamic model.
+
+        This method sets the dynamic mode of the GPS receiver. The following
+        values for `dynamic` are valid:
+
+          * `0x00` → portable
+          * `0x02` → stationary
+          * `0x04` → airborne
+
+        :param dynamic: dynamic mode
+        :type dynamic: int | None
+        """
+
+        if dynamic is None:
+            return
+
+        if dynamic not in [ 0x00, 0x02, 0x04 ]:
+            raise ValueError("Invalid dynamic models 0x%02x" % dynamic)
+
+        buf = 60 * [ 0 ]
+
+        buf[0] = 0x04
+        buf[1] = dynamic
+
+        self.device.send_feature_report(bytes(buf))
+
+
+    def gnss_str(self):
+        gnss = []
+        if self.gnss & 0x01:
+            gnss.append("GPS")
+        if self.gnss & 0x02:
+            gnss.append("SBAS")
+        if self.gnss & 0x04:
+            gnss.append("Galileo")
+        if self.gnss & 0x08:
+            gnss.append("Beidou")
+        if self.gnss & 0x40:
+            gnss.append("GLONASS")
+
+        return ", ".join(gnss)
+
+
+    def dynamic_str(self):
+        if self.dynamic == 0x00:
+            return "portable"
+        elif self.dynamic == 0x02:
+            return "stationary"
+        elif self.dynamic == 0x08:
+            return "airborne"
+
+        return "invalid"
+
+
     def infotext(self):
         """
         Returns current device status and configuration as formatted text.
@@ -401,6 +458,7 @@ class GPSDODevice(object):
         result += "PLL lock:     %s\n" % ( "LOCKED"  if self.pll_lock else "unlocked" )
         result += "Antenna:      %s\n" % ( "OK"      if self.ant_ok   else "short-circuit" )
         result += "Mode:         %s\n" % ( "FLL"     if self.fll      else "PLL" )
+        result += "Dyn. model:   %s\n" % ( self.dynamic_str() )
         result += "\n"
 
         result += "Output settings\n"
@@ -469,6 +527,7 @@ def command_modify(args):
     d.set_nmea(args.nmea)
     d.set_level(0, args.out1low)
     d.set_level(1, args.out2low)
+    d.set_dynamic(args.dynamic)
 
 
 def command_identify(args):
@@ -616,6 +675,27 @@ def parser_add_config(p):
         action = 'store_const',
         const = False,
         help = "Output 2 drive normal level")
+
+    parser_config.add_argument(
+        '--dynamic-stationary',
+        dest = 'dynamic',
+        action = 'store_const',
+        const = 0x02,
+        help = "Stationary GNSS receiver model")
+
+    parser_config.add_argument(
+        '--dynamic-portable',
+        dest = 'dynamic',
+        action = 'store_const',
+        const = 0x00,
+        help = "Portable GNSS receiver model")
+
+    parser_config.add_argument(
+        '--dynamic-airborne',
+        dest = 'dynamic',
+        action = 'store_const',
+        const = 0x04,
+        help = "Airborne GNSS receiver model")
 
 
 #
