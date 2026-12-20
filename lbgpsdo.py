@@ -1286,14 +1286,14 @@ def parser_add_config(p):
         dest = 'out2',
         action = 'store_const',
         const = True,
-        help = "Enable output 1")
+        help = "Enable output 2")
 
     parser_config.add_argument(
         '--disable-out2',
         dest = 'out2',
         action = 'store_const',
         const = False,
-        help = "Disable output 1")
+        help = "Disable output 2")
 
     parser_config.add_argument(
         '--level',
