@@ -330,6 +330,18 @@ class GPSDODevice(object):
         self.device.send_feature_report(bytes(buf))
 
 
+    def set_nmea(self, nmea):
+        if nmea is None:
+            return
+
+        buf = 60 * [ 0 ]
+
+        buf[0] = 15
+        buf[1] = 1 if nmea else 0
+
+        self.device.send_feature_report(bytes(buf))
+
+
     def set_level(self, chann, lowlevel):
         """
         Set drive level.
@@ -454,6 +466,7 @@ def command_modify(args):
     d.set_freq(1, args.f2, args.save)
     d.set_pll(args.pll)
     d.set_pps(args.pps)
+    d.set_nmea(args.nmea)
     d.set_level(0, args.out1low)
     d.set_level(1, args.out2low)
 
@@ -547,6 +560,20 @@ def parser_add_config(p):
         action = 'store_const',
         const = False,
         help = "Disable PPS signal on output 1")
+
+    parser_config.add_argument(
+        '--nmea-enable',
+        dest = 'nmea',
+        action = 'store_const',
+        const = True,
+        help = "Enable NMEA signal on output 1")
+
+    parser_config.add_argument(
+        '--nmea-disable',
+        dest = 'nmea',
+        action = 'store_const',
+        const = False,
+        help = "Disable NMEA signal on output 1")
 
     parser_config.add_argument(
         '--level1-low',

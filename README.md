@@ -140,6 +140,8 @@ Configuration:
   --out1-disable     Disable output 1
   --pps-enable       Enable PPS signal on output 1
   --pps-disable      Disable PPS signal on output 1
+  --nmea-enable      Enable NMEA signal on output 1
+  --nmea-disable     Disable NMEA signal on output 1
   --level1-low       Output 1 drive low level
   --level1-normal    Output 1 drive normal level
   --out2-enable      Enable output 2
