@@ -272,7 +272,7 @@ Configuration:
   --nc1-ls N            Output 1 divider factor (low speed)
   --nc2-ls N            Output 2 divider factor (low speed)
   --skew N              Output 2 clock skew
-  --bw MODE             Bandwith mode
+  --bw MODE             Bandwidth mode
   --enable-out1         Enable output 1
   --disable-out1        Disable output 1
   --enable-out2         Enable output 1
@@ -426,8 +426,8 @@ fout2 = fosc / (N1_HS * NC2_LS)        = 450.000 Hz  ... 808.000 MHz
 
 ### Frequency Limit
 
-The datasheet specifies limits for the intermediate frequenciens. However it
-was reported, the clock performs well even outside this limits. The parameter
+The datasheet specifies limits for the intermediate frequencies. However it
+was reported, the clock performs well even outside these limits. The parameter
 `--ignore-freq-limits` skips the internal checks of these limits whenever a
 configuration is written to the device or exported into a file (commands
 `modify`, `backup`, `restore`, `analyze`). The limit violations are still shown
