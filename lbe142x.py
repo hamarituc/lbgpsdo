@@ -408,7 +408,7 @@ class GPSDODevice(object):
             result += "       ---   "
         else:
             result += "%10d Hz" % self.f2
-        result += "  level: %s\n" % ( "LOW" if self.out1low else "NORMAL" )
+        result += "  level: %s\n" % ( "LOW" if self.out2low else "NORMAL" )
 
         result += "\n"
 
