@@ -681,7 +681,7 @@ class GPSDODevice(GPSDO):
         for d in cls.enumerate():
             if serial is not None and serial != d['serial_number']:
                 continue
-            if device is not None and device != d['path']:
+            if device is not None and device != d['path'].decode():
                 continue
             yield d
 
