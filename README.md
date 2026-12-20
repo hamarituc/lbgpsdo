@@ -148,6 +148,16 @@ Configuration:
   --out2-disable        Disable output 2
   --level2-low          Output 2 drive low level
   --level2-normal       Output 2 drive normal level
+  --gps-enable          Enable GPS receiver
+  --gps-disable         Disable GPS receiver
+  --sbas-enable         Enable SBAS receiver
+  --sbas-disable        Disable SBAS receiver
+  --galileo-enable      Enable Galileo receiver
+  --galileo-disable     Disable Galileo receiver
+  --beidou-enable       Enable Beidou receiver
+  --beidou-disable      Disable Beidou receiver
+  --glonass-enable      Enable GLONASS receiver
+  --glonass-disable     Disable GLONASS receiver
   --dynamic-stationary  Stationary GNSS receiver model
   --dynamic-portable    Portable GNSS receiver model
   --dynamic-airborne    Airborne GNSS receiver model
