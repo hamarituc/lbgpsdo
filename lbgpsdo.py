@@ -680,6 +680,10 @@ class GPSDODevice(GPSDO):
         :rtype: list of dict
         """
 
+        # hidapi reports the path as bytes, the command line gives a str.
+        if isinstance(device, str):
+            device = device.encode()
+
         for d in cls.enumerate():
             if serial is not None and serial != d['serial_number']:
                 continue
