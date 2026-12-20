@@ -139,7 +139,7 @@ Configuration:
   --enable1          Enable output 1
   --disable1         Disable output 1
   --pps-enable       Enable PPS signal on output 1
-  --pps-disable      Enable PPS signal on output 1
+  --pps-disable      Disable PPS signal on output 1
   --level1-low       Output 1 drive low level
   --level1-normal    Output 1 drive normal level
   --enable2          Enable output 2
@@ -275,8 +275,8 @@ Configuration:
   --bw MODE             Bandwith mode
   --enable-out1         Enable output 1
   --disable-out1        Disable output 1
-  --enable-out2         Enable output 1
-  --disable-out2        Disable output 1
+  --enable-out2         Enable output 2
+  --disable-out2        Disable output 2
   --level CURRENT       Output drive level in mA
 ```
 

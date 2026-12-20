@@ -1,4 +1,4 @@
-#!/bin/env python
+#!/usr/bin/env python3
 
 #
 # Configuration Utility für Leo Bodnar GPSDO
@@ -550,7 +550,7 @@ def parser_add_config(p):
         dest = 'pps',
         action = 'store_const',
         const = False,
-        help = "Enable PPS signal on output 1")
+        help = "Disable PPS signal on output 1")
 
     parser_config.add_argument(
         '--level1-low',
