@@ -279,7 +279,7 @@ class GPSDODevice(object):
         else:
             return
 
-        buf[5:8] = struct.pack("<I", f)[0:4]
+        buf[5:9] = struct.pack("<I", f)
 
         self.device.send_feature_report(bytes(buf))
 
