@@ -24,6 +24,8 @@ import hid
 import struct
 import sys
 
+from lbgpsdo_hid import open_device, select_backend
+
 
 
 USBIDS = \
@@ -38,6 +40,8 @@ class GPSDODevice(object):
     GPSDO device bound to an USB device.
     """
 
+    _hid = select_backend(hid)
+
     @classmethod
     def enumerate(cls):
         """
@@ -50,7 +54,7 @@ class GPSDODevice(object):
         :rtype: list of dict
         """
 
-        for d in hid.enumerate():
+        for d in cls._hid.enumerate():
             if ( d['vendor_id'], d['product_id'] ) in USBIDS:
                 yield d
 
@@ -159,7 +163,7 @@ class GPSDODevice(object):
         self.version_major = (dinfo['release_number'] & 0xff00) >> 8
         self.version_minor =  dinfo['release_number'] & 0x00ff
 
-        self.device = hid.Device(path = dinfo['path'])
+        self.device = open_device(self._hid, dinfo['path'])
         self.read()
 
 

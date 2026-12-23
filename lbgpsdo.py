@@ -28,56 +28,7 @@ import struct
 import sys
 import time
 
-
-
-def _hid_backend():
-    """Select the same backend for enumeration and opening device paths."""
-
-    # On Linux, cython-hidapi may provide a separate hidraw module. Its
-    # device nodes have the permissions set by 99-lbgpsdo.rules.
-    if sys.platform.startswith("linux") and not hasattr(hid, "Device") and hasattr(hid, "device"):
-        try:
-            import hidraw
-        except ImportError:
-            pass
-        else:
-            if hasattr(hidraw, "device") and hasattr(hidraw, "enumerate"):
-                return hidraw
-    return hid
-
-
-
-class _CythonHidapiDevice:
-    """Expose the hid.Device methods used here on a cython-hidapi device."""
-
-    def __init__(self, module, path):
-        self.device = module.device()
-        self.device.open_path(path)
-
-
-    def _check(self, result):
-        # Depending on its version the library returns -1 instead of raising.
-        if isinstance(result, int) and result < 0:
-            error = getattr(self.device, "error", None)
-            message = error() if callable(error) else None
-            raise OSError(message or "HID transfer failed")
-        return result
-
-
-    def read(self, size):
-        return bytes(self._check(self.device.read(size)))
-
-
-    def get_feature_report(self, report_id, size):
-        return bytes(self._check(self.device.get_feature_report(report_id, size)))
-
-
-    def send_feature_report(self, data):
-        return self._check(self.device.send_feature_report(data))
-
-
-    def close(self):
-        self.device.close()
+from lbgpsdo_hid import open_device, select_backend
 
 
 
@@ -697,7 +648,7 @@ class GPSDODevice(GPSDO):
     GPSDO device bound to an USB device.
     """
 
-    _hid = _hid_backend()
+    _hid = select_backend(hid)
 
     _COMMAND_OUTPUT   = 1
     _COMMAND_IDENTIFY = 2
@@ -826,10 +777,7 @@ class GPSDODevice(GPSDO):
         self.version_major = (dinfo['release_number'] & 0xff00) >> 8
         self.version_minor =  dinfo['release_number'] & 0x00ff
 
-        if hasattr(self._hid, "Device"):
-            self.device = self._hid.Device(path = dinfo['path'])
-        else:
-            self.device = _CythonHidapiDevice(self._hid, dinfo['path'])
+        self.device = open_device(self._hid, dinfo['path'])
 
 
     def __del__(self):
