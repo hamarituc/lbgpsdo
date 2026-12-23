@@ -14,20 +14,33 @@ tools support the following devices:
 Installation
 ------------
 
-Both tools work with the Python [`hid` package](https://github.com/apmorton/pyhidapi).
-For the classic and mini clocks, `lbgpsdo.py` also supports Debian and
-Ubuntu's `python3-hid` (PyPI `hidapi`). These packages provide different
-APIs under the same module name. Install only one in each Python environment.
-On Linux, `lbgpsdo.py` prefers the `hidraw` backend of `python3-hid` when
-available so the udev rule below applies.
+Keep `lbgpsdo_hid.py` beside both scripts. The classic, Mini and LBE-1421
+tools share this small adapter for Python's two HID bindings.
 
-The following commands install `hid` in a virtual environment.
+On Debian or Ubuntu, install `python3-hid` with the system package
+manager and use the system Python. Both tools prefer the Linux `hidraw`
+backend when available so the udev rules below apply.
+
+Alternatively, install [`hidapi`](https://pypi.org/project/hidapi/) in a
+fresh virtual environment. Pip selects a compatible version for your
+Python interpreter. On systems with a matching wheel, no local compiler
+or separate HIDAPI installation is needed.
 
 ```
 $ virtualenv DIRECTORY
 $ source DIRECTORY/bin/activate
-$ pip install -r requirements.txt
+$ python -m pip install -r requirements.txt
 ```
+
+Existing installations using [`hid`](https://github.com/apmorton/pyhidapi)
+with a system HIDAPI library remain supported. Both distributions provide
+a module called `hid`. Install only one per environment. If switching from
+`hid` to `hidapi`, create a fresh environment to avoid loading the old
+module. Leave distribution-managed packages in place.
+
+To test both interfaces with simulated reports, run
+`python3 -m unittest discover -s tests -v` from the repository root.
+These tests require neither USB access nor a HID package.
 
 Setup
 -----
