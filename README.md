@@ -14,11 +14,14 @@ tools support the following devices:
 Installation
 ------------
 
-You need the python `hid` package. See <https://github.com/apmorton/pyhidapi>
-for more information.
+Both tools work with the Python [`hid` package](https://github.com/apmorton/pyhidapi).
+For the classic and mini clocks, `lbgpsdo.py` also supports Debian and
+Ubuntu's `python3-hid` (PyPI `hidapi`). These packages provide different
+APIs under the same module name. Install only one in each Python environment.
+On Linux, `lbgpsdo.py` prefers the `hidraw` backend of `python3-hid` when
+available so the udev rule below applies.
 
-If the package is not provided by your linux distribution you can create an
-virtual python environment.
+The following commands install `hid` in a virtual environment.
 
 ```
 $ virtualenv DIRECTORY

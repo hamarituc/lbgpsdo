@@ -30,39 +30,25 @@ import time
 
 
 
-class _CythonHidapi:
-    """
-    Adapter for the other python module named `hid`.
+def _hid_backend():
+    """Select the same backend for enumeration and opening device paths."""
 
-    This tool is written for PyPI's `hid`, which has the class `Device`. PyPI's
-    `hidapi`, which Debian and Ubuntu ship as `python3-hid`, has `device` with
-    another calling convention instead. On Linux it brings a separate `hidraw`
-    module, which works with the permissions set by our udev rule. Its plain
-    `hid` module uses libusb and needs access to the raw USB device.
-    """
-
-    def __init__(self, module):
+    # On Linux, cython-hidapi may provide a separate hidraw module. Its
+    # device nodes have the permissions set by 99-lbgpsdo.rules.
+    if sys.platform.startswith("linux") and not hasattr(hid, "Device") and hasattr(hid, "device"):
         try:
             import hidraw
-            module = hidraw
         except ImportError:
             pass
-        self.module = module
-
-
-    def enumerate(self):
-        return self.module.enumerate()
-
-
-    def Device(self, path):
-        return _CythonHidapiDevice(self.module, path)
+        else:
+            if hasattr(hidraw, "device") and hasattr(hidraw, "enumerate"):
+                return hidraw
+    return hid
 
 
 
 class _CythonHidapiDevice:
-    """
-    An open device of that module with the methods of `hid.Device`.
-    """
+    """Expose the hid.Device methods used here on a cython-hidapi device."""
 
     def __init__(self, module, path):
         self.device = module.device()
@@ -72,7 +58,9 @@ class _CythonHidapiDevice:
     def _check(self, result):
         # Depending on its version the library returns -1 instead of raising.
         if isinstance(result, int) and result < 0:
-            raise OSError(self.device.error() or "transfer failed")
+            error = getattr(self.device, "error", None)
+            message = error() if callable(error) else None
+            raise OSError(message or "HID transfer failed")
         return result
 
 
@@ -90,11 +78,6 @@ class _CythonHidapiDevice:
 
     def close(self):
         self.device.close()
-
-
-
-if not hasattr(hid, "Device") and hasattr(hid, "device"):
-    hid = _CythonHidapi(hid)
 
 
 
@@ -714,6 +697,8 @@ class GPSDODevice(GPSDO):
     GPSDO device bound to an USB device.
     """
 
+    _hid = _hid_backend()
+
     _COMMAND_OUTPUT   = 1
     _COMMAND_IDENTIFY = 2
     _COMMAND_LEVEL    = 3
@@ -732,7 +717,7 @@ class GPSDODevice(GPSDO):
         :rtype: list of dict
         """
 
-        for d in hid.enumerate():
+        for d in cls._hid.enumerate():
             if ( d['vendor_id'], d['product_id'] ) in USBIDS:
                 yield d
 
@@ -841,7 +826,10 @@ class GPSDODevice(GPSDO):
         self.version_major = (dinfo['release_number'] & 0xff00) >> 8
         self.version_minor =  dinfo['release_number'] & 0x00ff
 
-        self.device = hid.Device(path = dinfo['path'])
+        if hasattr(self._hid, "Device"):
+            self.device = self._hid.Device(path = dinfo['path'])
+        else:
+            self.device = _CythonHidapiDevice(self._hid, dinfo['path'])
 
 
     def __del__(self):
