@@ -73,14 +73,10 @@ class GPSDODevice(object):
         :rtype: list of dict
         """
 
-        # hidapi reports the path as bytes, the command line gives a str.
-        if isinstance(device, str):
-            device = device.encode()
-
         for d in cls.enumerate():
             if serial is not None and serial != d['serial_number']:
                 continue
-            if device is not None and device != d['path']:
+            if device is not None and device != d['path'].decode():
                 continue
             yield d
 
@@ -193,6 +189,8 @@ class GPSDODevice(object):
         self.fll      = bool(buf[18])
         self.out1low  = bool(buf[19])
         self.out2low  = bool(buf[20])
+        self.gnss     = buf[21]
+        self.dynamic  = buf[22]
 
 
     def enable(self, out1, out2):
@@ -334,6 +332,18 @@ class GPSDODevice(object):
         self.device.send_feature_report(bytes(buf))
 
 
+    def set_nmea(self, nmea):
+        if nmea is None:
+            return
+
+        buf = 60 * [ 0 ]
+
+        buf[0] = 15
+        buf[1] = 1 if nmea else 0
+
+        self.device.send_feature_report(bytes(buf))
+
+
     def set_level(self, chann, lowlevel):
         """
         Set drive level.
@@ -366,6 +376,137 @@ class GPSDODevice(object):
         self.device.send_feature_report(bytes(buf))
 
 
+    def set_gnss(self, gps, sbas, galileo, beidou, glonass):
+        """
+        Set satellite systems to use.
+
+        This method enabled or disabled the satellite systems used to derrive
+        the clock. Each parameter `gps`, `sbas`, `galileo`, `beidou` and
+        `glonass` may be `False`, `True` or `None`. With `False` and `True`
+        the receivers are disabled/enabled. With `None` the receiver keeps it
+        current state.
+
+        Not all combinations are valid. Beidou and GLONASS can only be enabled
+        at the same time of no other receiver is enabled. Otherwise only Beidou
+        or GLONASS (or none of them) may be enabled, but not both.
+
+        :param gps: GPS receiver state
+        :type gps: bool | None
+        :param sbas: GPS receiver state
+        :type sbas: bool | None
+        :param galileo: GPS receiver state
+        :type galileo: bool | None
+        :param beidou: GPS receiver state
+        :type beidou: bool | None
+        :param glonass: GPS receiver state
+        :type glonass: bool | None
+        :raises ValueError: invalid receiver combination.
+        """
+
+        mode = self.gnss
+
+        if gps is None:
+            pass
+        elif gps:
+            mode |= 0x01
+        else:
+            mode &= ~0x01
+
+        if sbas is None:
+            pass
+        elif sbas:
+            mode |= 0x02
+        else:
+            mode &= ~0x02
+
+        if galileo is None:
+            pass
+        elif galileo:
+            mode |= 0x04
+        else:
+            mode &= ~0x04
+
+        if beidou is None:
+            pass
+        elif beidou:
+            mode |= 0x08
+        else:
+            mode &= ~0x08
+
+        if glonass is None:
+            pass
+        elif glonass:
+            mode |= 0x40
+        else:
+            mode &= ~0x40
+
+        if (mode & 0x07) and (mode & 0x04) and (mode & 0x80):
+            raise ValueError("Cannot enable Beidou and GLONASS when other receivers are enabled. Either disable all other receivers or enable at most one of Beidou and GLONASS, but not both.")
+
+        buf = 60 * [ 0 ]
+
+        buf[0] = 3
+        buf[1] = mode
+
+        self.device.send_feature_report(bytes(buf))
+
+
+    def set_dynamic(self, dynamic):
+        """
+        Set receiver dynamic model.
+
+        This method sets the dynamic mode of the GPS receiver. The following
+        values for `dynamic` are valid:
+
+          * `0x00` → portable
+          * `0x02` → stationary
+          * `0x04` → airborne
+
+        :param dynamic: dynamic mode
+        :type dynamic: int | None
+        """
+
+        if dynamic is None:
+            return
+
+        if dynamic not in [ 0x00, 0x02, 0x04 ]:
+            raise ValueError("Invalid dynamic models 0x%02x" % dynamic)
+
+        buf = 60 * [ 0 ]
+
+        buf[0] = 0x04
+        buf[1] = dynamic
+
+        self.device.send_feature_report(bytes(buf))
+
+
+    def gnss_str(self):
+        gnss = []
+        if self.gnss & 0x01:
+            gnss.append("GPS")
+        if self.gnss & 0x02:
+            gnss.append("SBAS")
+        if self.gnss & 0x04:
+            gnss.append("Galileo")
+        if self.gnss & 0x08:
+            gnss.append("Beidou")
+        if self.gnss & 0x40:
+            gnss.append("GLONASS")
+
+        return ", ".join(gnss)
+
+
+    def dynamic_str(self):
+        if self.dynamic == 0x00:
+            return "portable"
+        elif self.dynamic == 0x02:
+            return "stationary"
+        elif self.dynamic == 0x08:
+            return "airborne"
+
+        return "invalid"
+
+
     def infotext(self):
         """
         Returns current device status and configuration as formatted text.
@@ -393,6 +534,8 @@ class GPSDODevice(object):
         result += "PLL lock:     %s\n" % ( "LOCKED"  if self.pll_lock else "unlocked" )
         result += "Antenna:      %s\n" % ( "OK"      if self.ant_ok   else "short-circuit" )
         result += "Mode:         %s\n" % ( "FLL"     if self.fll      else "PLL" )
+        result += "GNSS systems: %s\n" % ( self.gnss_str() )
+        result += "Dyn. model:   %s\n" % ( self.dynamic_str() )
         result += "\n"
 
         result += "Output settings\n"
@@ -458,8 +601,11 @@ def command_modify(args):
     d.set_freq(1, args.f2, args.save)
     d.set_pll(args.pll)
     d.set_pps(args.pps)
+    d.set_nmea(args.nmea)
     d.set_level(0, args.out1low)
     d.set_level(1, args.out2low)
+    d.set_gnss(args.gnss_gps, args.gnss_sbas, args.gnss_galileo, args.gnss_beidou, args.gnss_glonass)
+    d.set_dynamic(args.dynamic)
 
 
 def command_identify(args):
@@ -525,14 +671,14 @@ def parser_add_config(p):
         help = "Set FLL mode")
 
     parser_config.add_argument(
-        '--enable1',
+        '--out1-enable',
         dest = 'out1',
         action = 'store_const',
         const = True,
         help = "Enable output 1")
 
     parser_config.add_argument(
-        '--disable1',
+        '--out1-disable',
         dest = 'out1',
         action = 'store_const',
         const = False,
@@ -553,6 +699,20 @@ def parser_add_config(p):
         help = "Disable PPS signal on output 1")
 
     parser_config.add_argument(
+        '--nmea-enable',
+        dest = 'nmea',
+        action = 'store_const',
+        const = True,
+        help = "Enable NMEA signal on output 1")
+
+    parser_config.add_argument(
+        '--nmea-disable',
+        dest = 'nmea',
+        action = 'store_const',
+        const = False,
+        help = "Disable NMEA signal on output 1")
+
+    parser_config.add_argument(
         '--level1-low',
         dest = 'out1low',
         action = 'store_const',
@@ -567,14 +727,14 @@ def parser_add_config(p):
         help = "Output 1 drive normal level")
 
     parser_config.add_argument(
-        '--enable2',
+        '--out2-enable',
         dest = 'out2',
         action = 'store_const',
         const = True,
         help = "Enable output 2")
 
     parser_config.add_argument(
-        '--disable2',
+        '--out2-disable',
         dest = 'out2',
         action = 'store_const',
         const = False,
@@ -593,6 +753,97 @@ def parser_add_config(p):
         action = 'store_const',
         const = False,
         help = "Output 2 drive normal level")
+
+    parser_config.add_argument(
+        '--gps-enable',
+        dest = 'gnss_gps',
+        action = 'store_const',
+        const = True,
+        help = "Enable GPS receiver")
+
+    parser_config.add_argument(
+        '--gps-disable',
+        dest = 'gnss_gps',
+        action = 'store_const',
+        const = False,
+        help = "Disable GPS receiver")
+
+    parser_config.add_argument(
+        '--sbas-enable',
+        dest = 'gnss_sbas',
+        action = 'store_const',
+        const = True,
+        help = "Enable SBAS receiver")
+
+    parser_config.add_argument(
+        '--sbas-disable',
+        dest = 'gnss_sbas',
+        action = 'store_const',
+        const = False,
+        help = "Disable SBAS receiver")
+
+    parser_config.add_argument(
+        '--galileo-enable',
+        dest = 'gnss_galileo',
+        action = 'store_const',
+        const = True,
+        help = "Enable Galileo receiver")
+
+    parser_config.add_argument(
+        '--galileo-disable',
+        dest = 'gnss_galileo',
+        action = 'store_const',
+        const = False,
+        help = "Disable Galileo receiver")
+
+    parser_config.add_argument(
+        '--beidou-enable',
+        dest = 'gnss_beidou',
+        action = 'store_const',
+        const = True,
+        help = "Enable Beidou receiver")
+
+    parser_config.add_argument(
+        '--beidou-disable',
+        dest = 'gnss_beidou',
+        action = 'store_const',
+        const = False,
+        help = "Disable Beidou receiver")
+
+    parser_config.add_argument(
+        '--glonass-enable',
+        dest = 'gnss_glonass',
+        action = 'store_const',
+        const = True,
+        help = "Enable GLONASS receiver")
+
+    parser_config.add_argument(
+        '--glonass-disable',
+        dest = 'gnss_glonass',
+        action = 'store_const',
+        const = False,
+        help = "Disable GLONASS receiver")
+
+    parser_config.add_argument(
+        '--dynamic-stationary',
+        dest = 'dynamic',
+        action = 'store_const',
+        const = 0x02,
+        help = "Stationary GNSS receiver model")
+
+    parser_config.add_argument(
+        '--dynamic-portable',
+        dest = 'dynamic',
+        action = 'store_const',
+        const = 0x00,
+        help = "Portable GNSS receiver model")
+
+    parser_config.add_argument(
+        '--dynamic-airborne',
+        dest = 'dynamic',
+        action = 'store_const',
+        const = 0x04,
+        help = "Airborne GNSS receiver model")
 
 
 #

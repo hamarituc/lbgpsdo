@@ -279,13 +279,20 @@ class GPSDO(object):
                 errdict[attr] = "%s must be %s." % ( name, msg )
                 continue
 
-            # even == 1: value must be 1 or even, even == 2: value must be even
-            if even and (value % 2):
-                if even == 1:
-                    if value != 1:
-                        errdict[attr] = "%s must be 1 or even." % name
-                else:
-                    errdict[attr] = "%s must be even." % name
+            if even == 0:
+                # All values are valid (no check).
+                pass
+            elif value % 2 == 0:
+                # Even values are always valid.
+                pass
+            elif even == 1:
+                # 1 is the only valid odd value.
+                if value != 1:
+                    errdict[attr] = "%s must be 1 or even." % name
+                    continue
+            else:
+                # Only even values are valid.
+                errdict[attr] = "%s must be even." % name
                 continue
 
         if level is not None and (level < 0 or level > 3):
@@ -748,14 +755,10 @@ class GPSDODevice(GPSDO):
         :rtype: list of dict
         """
 
-        # hidapi reports the path as bytes, the command line gives a str.
-        if isinstance(device, str):
-            device = device.encode()
-
         for d in cls.enumerate():
             if serial is not None and serial != d['serial_number']:
                 continue
-            if device is not None and device != d['path']:
+            if device is not None and device != d['path'].decode():
                 continue
             yield d
 

@@ -15,8 +15,7 @@ Installation
 ------------
 
 You need the python `hid` package. See <https://github.com/apmorton/pyhidapi>
-for more information. `lbgpsdo.py` also works with the python package `hidapi`,
-which Debian and Ubuntu ship as `python3-hid`.
+for more information.
 
 If the package is not provided by your linux distribution you can create an
 virtual python environment.
@@ -132,21 +131,36 @@ To see the available parameters use the help feature of the command.
 
 ```
 Configuration:
-  --f1 HZ            Output 1 frequency
-  --f2 HZ            Output 2 frequency
-  --save             Save frequency to flash memory
-  --pll              Set PLL mode
-  --fll              Set FLL mode
-  --enable1          Enable output 1
-  --disable1         Disable output 1
-  --pps-enable       Enable PPS signal on output 1
-  --pps-disable      Disable PPS signal on output 1
-  --level1-low       Output 1 drive low level
-  --level1-normal    Output 1 drive normal level
-  --enable2          Enable output 2
-  --disable2         Disable output 2
-  --level2-low       Output 2 drive low level
-  --level2-normal    Output 2 drive normal level
+  --f1 HZ               Output 1 frequency
+  --f2 HZ               Output 2 frequency
+  --save                Save frequency to flash memory
+  --pll                 Set PLL mode
+  --fll                 Set FLL mode
+  --out1-enable         Enable output 1
+  --out1-disable        Disable output 1
+  --pps-enable          Enable PPS signal on output 1
+  --pps-disable         Disable PPS signal on output 1
+  --nmea-enable         Enable NMEA signal on output 1
+  --nmea-disable        Disable NMEA signal on output 1
+  --level1-low          Output 1 drive low level
+  --level1-normal       Output 1 drive normal level
+  --out2-enable         Enable output 2
+  --out2-disable        Disable output 2
+  --level2-low          Output 2 drive low level
+  --level2-normal       Output 2 drive normal level
+  --gps-enable          Enable GPS receiver
+  --gps-disable         Disable GPS receiver
+  --sbas-enable         Enable SBAS receiver
+  --sbas-disable        Disable SBAS receiver
+  --galileo-enable      Enable Galileo receiver
+  --galileo-disable     Disable Galileo receiver
+  --beidou-enable       Enable Beidou receiver
+  --beidou-disable      Disable Beidou receiver
+  --glonass-enable      Enable GLONASS receiver
+  --glonass-disable     Disable GLONASS receiver
+  --dynamic-stationary  Stationary GNSS receiver model
+  --dynamic-portable    Portable GNSS receiver model
+  --dynamic-airborne    Airborne GNSS receiver model
 ```
 
 #### Identify device
@@ -273,7 +287,7 @@ Configuration:
   --nc1-ls N            Output 1 divider factor (low speed)
   --nc2-ls N            Output 2 divider factor (low speed)
   --skew N              Output 2 clock skew
-  --bw MODE             Bandwith mode
+  --bw MODE             Bandwidth mode
   --enable-out1         Enable output 1
   --disable-out1        Disable output 1
   --enable-out2         Enable output 2
@@ -298,7 +312,7 @@ nc1_ls: Output 1 divider NC1_LS must be 1 or even.
 You can save the configuration of a device by means of the `backup` command.
 
 ```
-$ ./lbgpsdo.py backup --output save.json
+$ ./lbgpsdo.py backup --output-file save.json
 ```
 
 It will produce a JSON file containing the configuration.
@@ -325,7 +339,7 @@ You can even modifiy the file yourself with a text editor.
 To restore the configuration use the `restore` command.
 
 ```
-$ ./lbgpsdo.py restore --input save.json
+$ ./lbgpsdo.py restore --input-file save.json
 ```
 
 #### Identify channels
@@ -427,8 +441,8 @@ fout2 = fosc / (N1_HS * NC2_LS)        = 450.000 Hz  ... 808.000 MHz
 
 ### Frequency Limit
 
-The datasheet specifies limits for the intermediate frequenciens. However it
-was reported, the clock performs well even outside this limits. The parameter
+The datasheet specifies limits for the intermediate frequencies. However it
+was reported, the clock performs well even outside these limits. The parameter
 `--ignore-freq-limits` skips the internal checks of these limits whenever a
 configuration is written to the device or exported into a file (commands
 `modify`, `backup`, `restore`, `analyze`). The limit violations are still shown
