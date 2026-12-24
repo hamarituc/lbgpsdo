@@ -1,5 +1,6 @@
 """Exercise both Python HID APIs without opening a USB device."""
 
+import builtins
 import runpy
 import struct
 import sys
@@ -31,6 +32,65 @@ def load(hid, hidraw=None, platform="linux", script=SCRIPT):
 
 
 class HidTest(unittest.TestCase):
+    def test_installed_binding_without_usb(self):
+        """Exercise actual imports if a binding is installed, without enumerating devices."""
+        try:
+            import hid
+        except ModuleNotFoundError as error:
+            if error.name != "hid":
+                raise
+            self.skipTest("no installed HID binding")
+        with patch.object(sys, "path", [str(SCRIPT.parent)] + sys.path):
+            classic = runpy.run_path(str(SCRIPT))
+            newer = runpy.run_path(str(LBE142X))
+        selected = classic["GPSDODevice"]._hid
+        self.assertIs(newer["GPSDODevice"]._hid, selected)
+        self.assertIs(classic["hid"], hid)
+        self.assertIs(newer["hid"], hid)
+        self.assertTrue(callable(selected.enumerate))
+        if callable(getattr(hid, "Device", None)):
+            self.assertIs(selected, hid)
+        else:
+            self.assertTrue(callable(selected.device))
+            for method in ("open_path", "read", "get_feature_report", "send_feature_report", "close"):
+                self.assertTrue(callable(getattr(selected.device, method, None)), method)
+
+    def test_optional_hidraw_library_cannot_load(self):
+        real_import = builtins.__import__
+
+        def unavailable(name, *args, **kwargs):
+            if name == "hidraw":
+                raise OSError("missing shared library")
+            return real_import(name, *args, **kwargs)
+
+        hid = backend("hid", "device")
+        with patch.object(builtins, "__import__", unavailable):
+            for script in (SCRIPT, LBE142X):
+                self.assertIs(load(hid, script=script)["GPSDODevice"]._hid, hid)
+
+    def test_failed_open_does_not_retry_on_another_backend(self):
+        hid = backend("hid", "device")
+        raw = backend("hidraw", "device")
+        dev = raw.device.return_value
+        dev.open_path.side_effect = OSError("permission denied")
+        with self.assertRaisesRegex(OSError, "permission denied"):
+            load(hid, raw)["GPSDODevice"].open()
+        dev.open_path.assert_called_once_with(PATH)
+        dev.close.assert_called_once_with()
+        hid.device.assert_not_called()
+        hid.enumerate.assert_not_called()
+
+    def test_integer_read_is_not_a_buffer_of_zeroes(self):
+        hid = backend("hid", "device")
+        dev = hid.device.return_value
+        dev.read.return_value = 2
+        dev.get_feature_report.return_value = 60
+        clock = load(hid)["GPSDODevice"].open()
+        for read in (clock.read_status, clock.read_config):
+            with self.assertRaises(OSError):
+                read()
+        dev.send_feature_report.assert_not_called()
+
     def test_lbe1421_status_with_either_binding(self):
         for api, platform, have_raw in [
             ("Device", "linux", True), ("device", "linux", True),
@@ -137,3 +197,6 @@ class HidTest(unittest.TestCase):
         for operation in [clock.read_status, clock.read_config, lambda: clock.identify(0)]:
             with self.assertRaisesRegex(OSError, "disconnected"):
                 operation()
+        dev.error = None
+        with self.assertRaisesRegex(OSError, "HID transfer failed"):
+            clock.read_status()

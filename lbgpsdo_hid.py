@@ -2,6 +2,7 @@
 """Common device access for the two Python bindings named hid."""
 
 import sys
+from contextlib import suppress
 
 
 def _has_api(module, constructor):
@@ -20,7 +21,9 @@ def select_backend(hid):
     if sys.platform.startswith("linux"):
         try:
             import hidraw
-        except ImportError:
+        except (ImportError, OSError):
+            # An optional extension may lack its system library. Only
+            # choose a fallback here, before obtaining any device paths.
             pass
         else:
             if _has_api(hidraw, "device"):
@@ -40,7 +43,13 @@ class _CythonHidapiDevice:
 
     def __init__(self, module, path):
         self.device = module.device()
-        self.device.open_path(path)
+        try:
+            self._check(self.device.open_path(path))
+        except Exception:
+            # The caller never receives a handle to close on this path.
+            with suppress(OSError):
+                self.device.close()
+            raise
 
     def _check(self, result):
         # Depending on its version the library returns -1 instead of raising.
@@ -50,11 +59,18 @@ class _CythonHidapiDevice:
             raise OSError(message or "HID transfer failed")
         return result
 
+    def _report(self, result):
+        data = self._check(result)
+        # bytes(n) would silently manufacture a report containing n zeroes.
+        if isinstance(data, int) or data is None:
+            raise OSError("Expected HID report data")
+        return bytes(data)
+
     def read(self, size):
-        return bytes(self._check(self.device.read(size)))
+        return self._report(self.device.read(size))
 
     def get_feature_report(self, report_id, size):
-        return bytes(self._check(self.device.get_feature_report(report_id, size)))
+        return self._report(self.device.get_feature_report(report_id, size))
 
     def send_feature_report(self, data):
         return self._check(self.device.send_feature_report(data))

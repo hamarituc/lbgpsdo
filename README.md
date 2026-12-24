@@ -18,8 +18,11 @@ Keep `lbgpsdo_hid.py` beside both scripts. The classic, Mini and LBE-1421
 tools share this small adapter for Python's two HID bindings.
 
 On Debian or Ubuntu, install `python3-hid` with the system package
-manager and use the system Python. Both tools prefer the Linux `hidraw`
-backend when available so the udev rules below apply.
+manager and use the system Python. With this binding both tools prefer
+Linux `hidraw` when available so the udev rules below apply. If the
+optional extension cannot load, they use the binding's `hid` backend.
+Discovery and opening always use the same backend. An open failure
+does not trigger a retry through a different driver.
 
 Alternatively, install [`hidapi`](https://pypi.org/project/hidapi/) in a
 fresh virtual environment. Pip selects a compatible version for your
@@ -38,9 +41,17 @@ a module called `hid`. Install only one per environment. If switching from
 `hid` to `hidapi`, create a fresh environment to avoid loading the old
 module. Leave distribution-managed packages in place.
 
-To test both interfaces with simulated reports, run
-`python3 -m unittest discover -s tests -v` from the repository root.
-These tests require neither USB access nor a HID package.
+To check the installation without a connected clock, run the following
+from the repository root with the same interpreter used for the tools.
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The suite tests both interfaces with simulated reports. If a binding is
+installed it also checks that both scripts load the same backend, without
+enumerating or opening devices. With no binding installed only the
+installed-binding check is skipped.
 
 Setup
 -----
